@@ -21,6 +21,7 @@ export class Controls {
   enter = false;
   back = false;
   demo = false;
+  lang = false;
   /** Cokolwiek wciśnięte: przerywa pokaz. */
   any = false;
   digit = 0;
@@ -28,11 +29,14 @@ export class Controls {
   /** Świeże dotknięcie lub kliknięcie, we współrzędnych świata. */
   tap: { x: number; y: number } | null = null;
   private touched = false;
-  private prevUi = { demo: true, ok: true, enter: true, back: true, tap: true, x: 0, y: 0 };
+  private fresh: { x: number; y: number } | null = null;
+  private prevUi = { lang: true, demo: true, ok: true, enter: true, back: true, x: 0, y: 0 };
 
   constructor(private s: Phaser.Scene) {
-    this.keys = s.input.keyboard!.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,SHIFT,X,K,ENTER,R,ESC,ONE,TWO,THREE,B') as typeof this.keys;
+    this.keys = s.input.keyboard!.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,SHIFT,X,K,ENTER,R,ESC,ONE,TWO,THREE,B,L') as typeof this.keys;
     s.input.addPointer(3);
+    // zdarzenie zamiast odpytywania: szybkie stuknięcie potrafi zmieścić się między klatkami
+    s.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.fresh = { x: p.x / RENDER_SCALE, y: p.y / RENDER_SCALE }; });
     this.touchUi = s.add.container(0, 0).setDepth(110).setAlpha(0.35).setVisible(false);
     for (const b of BUTTONS) {
       const g = s.add.graphics().setPosition(b.x, b.y);
@@ -49,10 +53,8 @@ export class Controls {
 
   read(): Input {
     const k = this.keys, touch = new Set<string>();
-    let at: { x: number; y: number } | null = null;
     for (const p of this.s.input.manager.pointers) {
       if (!p.isDown) continue;
-      at = { x: p.x / RENDER_SCALE, y: p.y / RENDER_SCALE };
       if (p.wasTouch) this.touched = true;
       for (const b of BUTTONS) if (Math.hypot(p.x / RENDER_SCALE - b.x, p.y / RENDER_SCALE - b.y) < b.r * 1.2) touch.add(b.id);
     }
@@ -76,13 +78,16 @@ export class Controls {
     this.confirm = ok && !u.ok;
     this.enter = enter && !u.enter;
     this.back = back && !u.back;
-    this.tap = at && !u.tap ? at : null;
+    this.tap = this.fresh;
+    this.fresh = null;
     this.nav = { x: x !== u.x ? x : 0, y: y !== u.y ? y : 0 };
     this.digit = [k.ONE, k.TWO, k.THREE].findIndex((q) => q.isDown) + 1;
     const demo = k.B.isDown;
+    const lang = k.L.isDown;
     this.demo = demo && !u.demo;
+    this.lang = lang && !u.lang;
     this.any = this.confirm || this.enter || this.back || this.demo || !!this.tap || !!this.nav.x || !!this.nav.y || out.roll;
-    this.prevUi = { demo, ok, enter, back, tap: !!at, x, y };
+    this.prevUi = { lang, demo, ok, enter, back, x, y };
     this.prev = { jump, roll, down };
     return out;
   }

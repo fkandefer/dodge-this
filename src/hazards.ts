@@ -298,6 +298,8 @@ export class Boss extends Hazard {
       this.destroy();
     }
   }
+  /** Odlatuje, np. po śmierci gracza, żeby nie zasłaniać wyniku. */
+  leave() { this.left = 0; this.aim = this.spit = 0; }
   blow() { this.damage(2); }
   destroy() { this.dead = true; this.img.destroy(); }
 }

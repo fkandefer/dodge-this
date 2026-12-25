@@ -1,20 +1,21 @@
+import { t } from './i18n';
 import type { PerkId } from './perks';
 
 /** Liczniki jednej rundy; z nich rozliczane są misje. */
 export interface RunStats { time: number; near: number; combo: number; shards: number; rolled: number; crashed: number; boss: number; runs: number; wave: number }
 export const emptyRun = (): RunStats => ({ time: 0, near: 0, combo: 0, shards: 0, rolled: 0, crashed: 0, boss: 0, runs: 0, wave: 1 });
 
-interface MissionDef { stat: keyof RunStats; total: boolean; base: number; grow: number; text: (n: number) => string }
+interface MissionDef { stat: keyof RunStats; total: boolean; base: number; grow: number }
 const MISSIONS: Record<string, MissionDef> = {
-  time: { stat: 'time', total: false, base: 25, grow: 12, text: (n) => `Przetrwaj ${n} s` },
-  near: { stat: 'near', total: false, base: 4, grow: 3, text: (n) => `Uniki o włos w rundzie: ${n}` },
-  combo: { stat: 'combo', total: false, base: 3, grow: 1, text: (n) => `Zrób kombo x${n}` },
-  wave: { stat: 'wave', total: false, base: 3, grow: 1, text: (n) => `Dojdź do fali ${n}` },
-  shards: { stat: 'shards', total: true, base: 40, grow: 30, text: (n) => `Zbierz odłamki: ${n}` },
-  rolled: { stat: 'rolled', total: true, base: 4, grow: 3, text: (n) => `Rolki przez zagrożenie: ${n}` },
-  crashed: { stat: 'crashed', total: true, base: 6, grow: 5, text: (n) => `Rozbij rakiety o platformy: ${n}` },
-  runs: { stat: 'runs', total: true, base: 4, grow: 2, text: (n) => `Zagraj rundy: ${n}` },
-  boss: { stat: 'boss', total: true, base: 1, grow: 1, text: (n) => `Pokonaj bossa: ${n}` },
+  time: { stat: 'time', total: false, base: 25, grow: 12 },
+  near: { stat: 'near', total: false, base: 4, grow: 3 },
+  combo: { stat: 'combo', total: false, base: 3, grow: 1 },
+  wave: { stat: 'wave', total: false, base: 3, grow: 1 },
+  shards: { stat: 'shards', total: true, base: 40, grow: 30 },
+  rolled: { stat: 'rolled', total: true, base: 4, grow: 3 },
+  crashed: { stat: 'crashed', total: true, base: 6, grow: 5 },
+  runs: { stat: 'runs', total: true, base: 4, grow: 2 },
+  boss: { stat: 'boss', total: true, base: 1, grow: 1 },
 };
 export interface Mission { id: string; goal: number; have: number }
 
@@ -37,7 +38,7 @@ export class Progress {
 
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch { /* jw. */ } }
 
-  text(m: Mission) { return MISSIONS[m.id].text(m.goal); }
+  text(m: Mission) { return t().mission[m.id](m.goal); }
   get reward() { return 15 + Math.min(35, this.data.done * 2); }
 
   private add(id: string) {

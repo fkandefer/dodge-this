@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BOSS_EVERY, H, MAIN, PLATFORMS, RENDER_SCALE, W, WAVE_COLORS, WAVE_TIME } from './config';
 import { makeTextures, PolyText, TS } from './art';
 import { Bot } from './bot';
+import { t, toggleLang } from './i18n';
 import { Controls, type Input } from './input';
 import { Boss, Director, Laser, Rocket, Saw, type Hazard } from './hazards';
 import { Ninja } from './ninja';
@@ -25,6 +26,7 @@ const NEAR = 24; // tyle pikseli od śmierci to jeszcze unik o włos
 const COMBO_TIME = 5;
 const COMBO_MAX = 5; // najwyższa premia za jeden unik
 const IDLE_DEMO = 20; // po tylu sekundach w menu pokaz rusza sam
+const LANG = { x: 1090, y: 62, w: 166, h: 38 };
 const SHOP = { x: 976, y: 440, w: 280, h: 150 };
 
 export class Game extends Phaser.Scene {
@@ -61,6 +63,7 @@ export class Game extends Phaser.Scene {
   private bot = new Bot();
   private choiceT = 0;
   private demoText!: PolyText;
+  private langText!: PolyText;
   private shopFrom: 'menu' | 'dead' = 'menu';
   private wave = 0;
   private stateTime = 0;
@@ -129,6 +132,7 @@ export class Game extends Phaser.Scene {
     this.add.image(36, 38, 'crystal').setScale(1.1 / TS).setDepth(121);
     this.shardText = new PolyText(this, 58, 38, 30, 0, 0).setDepth(121);
 
+    this.langText = new PolyText(this, LANG.x + LANG.w / 2, LANG.y + LANG.h / 2, 19, 0xffffff).setDepth(101);
     this.demoText = new PolyText(this, W / 2, MAIN.y + 28, 24, 0xffffff).setDepth(101);
 
     this.controls = new Controls(this);
@@ -145,10 +149,12 @@ export class Game extends Phaser.Scene {
     this.stateTime = 0;
     this.applySkin();
     this.title.set('DODGE THIS');
-    this.sub.setAlpha(1).setScale(1).set('SPACJA - START');
-    this.demoText.set('B - POKAZ BOTA');
-    this.hint.setText('←  →  ruch      SPACJA  skok, w powietrzu drugi      ↓  ślizg      SHIFT  rolka (nietykalność)\nUnikaj o włos, żeby nabić kombo i zdobyć odłamki      P  pauza      M  dźwięk');
+    this.sub.setAlpha(1).setScale(1).set(t().start);
+    this.demoText.set(t().demo);
+    this.hint.setText(t().help);
     this.showPanels(this.progress.data.missions.map((m) => `${this.progress.text(m)}  (${Math.min(m.have, m.goal)}/${m.goal})`));
+    slab(this.panels, LANG.x, LANG.y, LANG.w, LANG.h, 0, 9);
+    this.langText.set(t().otherLang);
     this.showBest();
   }
 
@@ -176,7 +182,7 @@ export class Game extends Phaser.Scene {
     this.latch = { jump: false, roll: false, slide: false };
     this.title.set('');
     this.sub.set('');
-    this.hint.setText(demo ? 'POKAZ: gra bot      dowolny klawisz wraca do menu' : '').setY(demo ? 706 : 640);
+    this.hint.setText(demo ? t().demoHint : '').setY(demo ? 706 : 640);
     this.hidePanels();
   }
 
@@ -185,6 +191,7 @@ export class Game extends Phaser.Scene {
     this.stateTime = 0;
     this.slow = 0;
     this.combo = 0;
+    this.boss?.leave();
     this.boom(this.player.x, this.player.cy, 1.1);
     this.ninja.shatter();
     sfx.death();
@@ -193,19 +200,19 @@ export class Game extends Phaser.Scene {
     this.tweens.killTweensOf(this.sub);
     this.sub.setAlpha(1).setScale(1);
     if (this.demo) { // wynik bota nie rusza rekordu, misji ani odłamków gracza
-      this.title.set('KONIEC POKAZU');
-      this.sub.set('FALA ' + (this.wave + 1));
+      this.title.set(t().demoOver);
+      this.sub.set(t().wave(this.wave + 1));
       return;
     }
     const before = this.progress.data.best;
     this.run.time = this.time0;
     const { done, bonus } = this.progress.finish(this.run);
     const record = this.time0 > before;
-    this.title.set(record ? 'REKORD!' : 'KONIEC');
-    this.sub.set(record ? 'SPACJA - JESZCZE RAZ' : 'DO REKORDU ' + (before - this.time0).toFixed(1) + ' S');
-    this.hint.setText(`SPACJA  jeszcze raz      ENTER  sklep\nZ rundy: +${this.run.shards} odłamków` + (bonus ? `      Za misje: +${bonus}` : ''));
+    this.title.set(record ? t().record : t().over);
+    this.sub.set(record ? t().again : t().toRecord((before - this.time0).toFixed(1)));
+    this.hint.setText(t().overHint(this.run.shards, bonus));
     this.showPanels([
-      ...done.map((t) => `✓ ${t}`),
+      ...done.map((m) => `✓ ${m}`),
       ...this.progress.data.missions.map((m) => `${this.progress.text(m)}  (${Math.min(m.have, m.goal)}/${m.goal})`),
     ].slice(0, 4));
     if (done.length) sfx.buy();
@@ -216,18 +223,18 @@ export class Game extends Phaser.Scene {
     const g = this.panels.clear();
     slab(g, 24, 440, 280, 150, 0);
     slab(g, SHOP.x, SHOP.y, SHOP.w, SHOP.h, 0);
-    this.missionHead.set('MISJE +' + this.progress.reward);
+    this.missionHead.set(t().missions + ' +' + this.progress.reward);
     this.missionText.setText(missions.join('\n'));
-    this.shopHead.set('SKLEP');
+    this.shopHead.set(t().shop);
     const d = this.progress.data;
     const left = [...PERKS.filter((p) => p.cost && !d.perks.includes(p.id)).map((p) => p.cost!), ...SKINS.filter((k) => !d.skins.includes(k.id)).map((k) => k.cost)];
     const cheapest = Math.min(...left);
-    this.shopText.setText('ENTER lub dotknij\n' + (!left.length ? 'Masz już wszystko!' : cheapest <= d.shards ? 'Stać Cię na coś nowego!' : `Do kolejnej rzeczy: ${cheapest - d.shards}`));
+    this.shopText.setText(t().shopHow + '\n' + (!left.length ? t().shopAll : cheapest <= d.shards ? t().shopCan : t().shopNeed(cheapest - d.shards)));
   }
   private hidePanels() {
     this.panels.clear();
-    for (const t of [this.missionHead, this.shopHead]) t.set('');
-    for (const t of [this.missionText, this.shopText]) t.setText('');
+    for (const q of [this.missionHead, this.shopHead, this.langText]) q.set('');
+    for (const q of [this.missionText, this.shopText]) q.setText('');
   }
 
   private applySkin() {
@@ -249,9 +256,9 @@ export class Game extends Phaser.Scene {
     this.veil.setVisible(true).setFillStyle(WAVE_COLORS[0], 0.94);
     const d = this.progress.data, perks = PERKS.filter((p) => p.cost);
     this.cards = new Cards(this, [
-      ...perks.map((p) => ({ title: p.name, desc: p.desc, icon: 'ic-' + p.id, foot: d.perks.includes(p.id) ? '✓ w puli atutów' : `${p.cost} odłamków`, dim: !d.perks.includes(p.id) && d.shards < p.cost! })),
-      ...SKINS.map((k) => ({ title: k.name, desc: '', icon: 'headSkin', tint: k.color, foot: d.skin === k.id ? '✓ założony' : d.skins.includes(k.id) ? 'załóż' : `${k.cost} odłamków`, dim: !d.skins.includes(k.id) && d.shards < k.cost })),
-      { title: 'WRÓĆ', desc: 'ESC', foot: '' },
+      ...perks.map((p) => ({ title: t().perk[p.id][0], desc: t().perk[p.id][1], icon: 'ic-' + p.id, foot: d.perks.includes(p.id) ? t().inPool : t().price(p.cost!), dim: !d.perks.includes(p.id) && d.shards < p.cost! })),
+      ...SKINS.map((k) => ({ title: t().skin[k.id], desc: '', icon: 'headSkin', tint: k.color, foot: d.skin === k.id ? t().worn : d.skins.includes(k.id) ? t().wear : t().price(k.cost), dim: !d.skins.includes(k.id) && d.shards < k.cost })),
+      { title: t().back, desc: 'ESC', foot: '' },
     ], [4, 5, 1], 215, 158, 84, sel);
   }
 
@@ -307,8 +314,8 @@ export class Game extends Phaser.Scene {
     this.state = 'choice';
     this.choiceT = 0;
     this.veil.setVisible(true).setFillStyle(0, 0.25);
-    this.sub.setAlpha(1).setScale(1).set('WYBIERZ ATUT');
-    this.cards = new Cards(this, this.offer.map((p) => ({ title: p.name, desc: p.desc, icon: 'ic-' + p.id, foot: p.max > 1 ? `poziom ${this.lvl(p.id) + 1} z ${p.max}` : '' })),
+    this.sub.setAlpha(1).setScale(1).set(t().pick);
+    this.cards = new Cards(this, this.offer.map((p) => ({ title: t().perk[p.id][0], desc: t().perk[p.id][1], icon: 'ic-' + p.id, foot: p.max > 1 ? t().level(this.lvl(p.id) + 1, p.max) : '' })),
       [this.offer.length], 250, 270, 255, this.offer.length === 3 ? 1 : 0);
   }
 
@@ -335,7 +342,7 @@ export class Game extends Phaser.Scene {
     if (this.lvl('armor')) this.shield = true;
     const boss = (this.wave + 1) % BOSS_EVERY === 0;
     if (boss) { this.boss = new Boss(this, (this.wave + 1) / BOSS_EVERY); this.hazards.push(this.boss); }
-    this.sub.set(boss ? 'BOSS! NAPROWADŹ NA NIEGO RAKIETY' : 'FALA ' + (this.wave + 1)).setAlpha(1).setScale(1.5);
+    this.sub.set(boss ? t().boss : t().wave(this.wave + 1)).setAlpha(1).setScale(1.5);
     this.tweens.killTweensOf(this.sub);
     this.tweens.add({ targets: this.sub, scale: 1, duration: 200, ease: 'Back.out' });
     this.tweens.add({ targets: this.sub, alpha: 0, delay: boss ? 2600 : 1100, duration: 300, onComplete: () => { this.sub.setAlpha(1); if (this.state === 'play' && !this.paused) this.sub.set(''); } });
@@ -358,11 +365,11 @@ export class Game extends Phaser.Scene {
     this.paused = v;
     this.tweens.killTweensOf(this.sub);
     this.sub.setAlpha(1).setScale(1);
-    this.title.set(v ? 'PAUZA' : '');
-    this.sub.set(v ? 'SPACJA - GRAJ' : '');
+    this.title.set(v ? t().paused : '');
+    this.sub.set(v ? t().resume : '');
   }
 
-  private showBest() { const b = this.progress.data.best; this.bestText.set(b ? 'REKORD ' + b.toFixed(1) : ''); }
+  private showBest() { const b = this.progress.data.best; this.bestText.set(b ? t().best + b.toFixed(1) : ''); }
 
   private clearWorld() {
     this.hazards.forEach((h) => h.destroy());
@@ -384,13 +391,15 @@ export class Game extends Phaser.Scene {
     else if (this.state === 'choice') this.choiceStep(dt);
     else if (this.state === 'shop') this.shopStep(dt);
     else if (this.state !== 'play') {
-      const c = this.controls, t = c.tap, ready = this.stateTime > 0.45;
-      const onShop = !!t && t.x > SHOP.x && t.x < SHOP.x + SHOP.w && t.y > SHOP.y && t.y < SHOP.y + SHOP.h;
-      const onDemo = !!t && Math.abs(t.x - W / 2) < 170 && Math.abs(t.y - MAIN.y - 28) < 34;
-      if (this.state === 'menu' && ready && (c.demo || onDemo || this.stateTime > IDLE_DEMO)) this.start(true);
+      const c = this.controls, tap = c.tap, ready = this.stateTime > 0.45;
+      const onShop = !!tap && tap.x > SHOP.x && tap.x < SHOP.x + SHOP.w && tap.y > SHOP.y && tap.y < SHOP.y + SHOP.h;
+      const onDemo = !!tap && Math.abs(tap.x - W / 2) < 170 && Math.abs(tap.y - MAIN.y - 28) < 34;
+      const onLang = !!tap && tap.x > LANG.x - 10 && tap.x < W && tap.y > LANG.y - 10 && tap.y < LANG.y + LANG.h + 14;
+      if (this.state === 'menu' && (c.lang || onLang)) { toggleLang(); this.showMenu(); }
+      else if (this.state === 'menu' && ready && (c.demo || onDemo || this.stateTime > IDLE_DEMO)) this.start(true);
       else if (this.demo && this.stateTime > 3) this.start(true);
       else if (ready && (c.enter || onShop)) this.openShop();
-      else if (ready && (c.confirm || t)) this.start();
+      else if (ready && (c.confirm || tap)) this.start();
       else if (this.state === 'dead') {
         this.ninja.updateShattered(dt);
         this.stepHazards(dt);
@@ -490,7 +499,7 @@ export class Game extends Phaser.Scene {
     const n = Math.min(COMBO_MAX, this.combo);
     this.gain(n);
     sfx.near(this.combo);
-    this.float(this.player.x, this.player.cy - 66, 'O WŁOS +' + n, 20 + n);
+    this.float(this.player.x, this.player.cy - 66, t().near + n, 20 + n);
     if (this.lvl('focus')) this.focus = 0.35 * this.lvl('focus');
   }
   private get comboMax() { return COMBO_TIME + 2 * this.lvl('combo'); }

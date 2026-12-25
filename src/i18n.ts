@@ -1,0 +1,136 @@
+import type { PerkId } from './perks';
+
+/** Teksty gry. Domyślnie angielski; wybór gracza zapisuje się w przeglądarce. */
+export type Lang = 'en' | 'pl';
+
+const en = {
+  start: 'SPACE - START',
+  demo: 'B - WATCH THE BOT',
+  otherLang: 'L - POLSKI',
+  help: '←  →  move      SPACE  jump, again in mid-air      ↓  slide      SHIFT  roll (invulnerable)\nDodge at the last moment to build a combo and earn shards      P  pause      M  sound',
+  demoHint: 'DEMO: the bot is playing      any key returns to the menu',
+  demoOver: 'DEMO OVER',
+  wave: (n: number) => 'WAVE ' + n,
+  record: 'NEW RECORD!',
+  over: 'GAME OVER',
+  again: 'SPACE - PLAY AGAIN',
+  toRecord: (s: string) => s + ' S TO RECORD',
+  overHint: (shards: number, bonus: number) => `SPACE  play again      ENTER  shop\nThis run: +${shards} shards` + (bonus ? `      Missions: +${bonus}` : ''),
+  missions: 'MISSIONS',
+  shop: 'SHOP',
+  shopHow: 'ENTER or tap',
+  shopAll: 'You own everything!',
+  shopCan: 'You can afford something!',
+  shopNeed: (n: number) => `Shards to next item: ${n}`,
+  inPool: '✓ in the perk pool',
+  price: (n: number) => `${n} shards`,
+  worn: '✓ equipped',
+  wear: 'equip',
+  back: 'BACK',
+  pick: 'PICK A PERK',
+  level: (a: number, b: number) => `level ${a} of ${b}`,
+  boss: 'BOSS! LURE THE ROCKETS INTO IT',
+  paused: 'PAUSED',
+  resume: 'SPACE - RESUME',
+  best: 'BEST ',
+  near: 'CLOSE CALL +',
+  mission: {
+    time: (n: number) => `Survive ${n} s`,
+    near: (n: number) => `Close calls in one run: ${n}`,
+    combo: (n: number) => `Reach a x${n} combo`,
+    wave: (n: number) => `Reach wave ${n}`,
+    shards: (n: number) => `Collect shards: ${n}`,
+    rolled: (n: number) => `Roll through hazards: ${n}`,
+    crashed: (n: number) => `Crash rockets into platforms: ${n}`,
+    runs: (n: number) => `Play runs: ${n}`,
+    boss: (n: number) => `Beat the boss: ${n}`,
+  } as Record<string, (n: number) => string>,
+  perk: {
+    jump: ['EXTRA JUMP', 'One more jump\nin mid-air'],
+    roll: ['AGILITY', 'Roll recharges\n30% faster'],
+    speed: ['LIGHT FEET', 'Run\n12% faster'],
+    magnet: ['MAGNET', 'Shards fly\nto you'],
+    armor: ['ARMOR', 'Shield now and at the\nstart of every wave'],
+    focus: ['COLD BLOOD', 'A close call briefly\nslows time'],
+    combo: ['LONG COMBO', 'Combo lasts\n2 seconds longer'],
+    small: ['SMALL TARGET', 'You are\n15% smaller'],
+    luck: ['LUCK', 'Power-ups show up\nmuch more often'],
+    blades: ['SHURIKENS', 'Auto-throw stars\nat rockets and saws'],
+    counter: ['COUNTER', 'Rolling destroys\nwhat you pass through'],
+    glide: ['GLIDE', 'Hold jump\nto fall slowly'],
+    salto: ['FLIP BOMB', 'Mid-air jumps blast\neverything nearby'],
+  } as Record<PerkId, [string, string]>,
+  skin: { none: 'CLASSIC', red: 'BLOOD', blue: 'ICE', green: 'VENOM', gold: 'MASTER' } as Record<string, string>,
+};
+
+const pl: typeof en = {
+  start: 'SPACJA - START',
+  demo: 'B - POKAZ BOTA',
+  otherLang: 'L - ENGLISH',
+  help: '←  →  ruch      SPACJA  skok, w powietrzu drugi      ↓  ślizg      SHIFT  rolka (nietykalność)\nUnikaj o włos, żeby nabić kombo i zdobyć odłamki      P  pauza      M  dźwięk',
+  demoHint: 'POKAZ: gra bot      dowolny klawisz wraca do menu',
+  demoOver: 'KONIEC POKAZU',
+  wave: (n) => 'FALA ' + n,
+  record: 'REKORD!',
+  over: 'KONIEC',
+  again: 'SPACJA - JESZCZE RAZ',
+  toRecord: (s) => 'DO REKORDU ' + s + ' S',
+  overHint: (shards, bonus) => `SPACJA  jeszcze raz      ENTER  sklep\nOdłamki z rundy: +${shards}` + (bonus ? `      Za misje: +${bonus}` : ''),
+  missions: 'MISJE',
+  shop: 'SKLEP',
+  shopHow: 'ENTER lub dotknij',
+  shopAll: 'Masz już wszystko!',
+  shopCan: 'Stać Cię na coś nowego!',
+  shopNeed: (n) => `Do kolejnej rzeczy: ${n}`,
+  inPool: '✓ w puli atutów',
+  price: (n) => `${n} odłamków`,
+  worn: '✓ założony',
+  wear: 'załóż',
+  back: 'WRÓĆ',
+  pick: 'WYBIERZ ATUT',
+  level: (a, b) => `poziom ${a} z ${b}`,
+  boss: 'BOSS! NAPROWADŹ NA NIEGO RAKIETY',
+  paused: 'PAUZA',
+  resume: 'SPACJA - GRAJ',
+  best: 'REKORD ',
+  near: 'O WŁOS +',
+  mission: {
+    time: (n) => `Przetrwaj ${n} s`,
+    near: (n) => `Uniki o włos w rundzie: ${n}`,
+    combo: (n) => `Zrób kombo x${n}`,
+    wave: (n) => `Dojdź do fali ${n}`,
+    shards: (n) => `Zbierz odłamki: ${n}`,
+    rolled: (n) => `Rolki przez zagrożenie: ${n}`,
+    crashed: (n) => `Rozbij rakiety o platformy: ${n}`,
+    runs: (n) => `Zagraj rundy: ${n}`,
+    boss: (n) => `Pokonaj bossa: ${n}`,
+  },
+  perk: {
+    jump: ['WIĘCEJ SKOKU', 'Dodatkowy skok\nw powietrzu'],
+    roll: ['ZWINNOŚĆ', 'Rolka odnawia się\no 30% szybciej'],
+    speed: ['LEKKIE STOPY', 'Biegasz\no 12% szybciej'],
+    magnet: ['MAGNES', 'Odłamki same\ndo Ciebie lecą'],
+    armor: ['PANCERZ', 'Tarcza teraz i na\npoczątku każdej fali'],
+    focus: ['ZIMNA KREW', 'Unik o włos na chwilę\nzwalnia czas'],
+    combo: ['DŁUGIE KOMBO', 'Kombo trzyma się\n2 sekundy dłużej'],
+    small: ['MAŁY CEL', 'Jesteś o 15%\nmniejszy'],
+    luck: ['SZCZĘŚCIE', 'Power-upy pojawiają\nsię dużo częściej'],
+    blades: ['SHURIKENY', 'Sam rzucasz gwiazdkami\nw rakiety i piły'],
+    counter: ['KONTRA', 'Rolka niszczy to,\nprzez co przelatuje'],
+    glide: ['SZYBOWANIE', 'Trzymaj skok,\nżeby opadać powoli'],
+    salto: ['SALTO BOMBA', 'Skok w powietrzu\nrozwala wszystko obok'],
+  },
+  skin: { none: 'KLASYK', red: 'KREW', blue: 'LÓD', green: 'JAD', gold: 'MISTRZ' },
+};
+
+const KEY = 'dodge-this.lang';
+let lang: Lang = 'en';
+try { if (localStorage.getItem(KEY) === 'pl') lang = 'pl'; } catch { /* tryb prywatny */ }
+document.documentElement.lang = lang;
+
+export const t = () => (lang === 'pl' ? pl : en);
+export function toggleLang() {
+  lang = lang === 'en' ? 'pl' : 'en';
+  document.documentElement.lang = lang;
+  try { localStorage.setItem(KEY, lang); } catch { /* jw. */ }
+}
